@@ -38,6 +38,23 @@ and the features the installer and updater need.
 
 ## Updating
 
+Two separate update paths, as suggested by stormy on atari-forum: the
+**FreeMiNT kernel snapshot** and the **RPM packages** update independently,
+so a package update never touches the boot setup and a kernel update needs no
+package repository. They can be two pages of one GEM program or two small
+programs; to decide.
+
+### Kernel snapshots
+
+- Source: FreeMiNT's snapshot builds (kernel, XaAES, modules, sys-root).
+- The updater picks the build for the machine's CPU (e.g. `mint060.prg` on a
+  Raven or 68060, `mint030.prg` on a Falcon or TT), downloads it into
+  `C:\MINT\<new version>\`, and switches `mint.cnf` and the AUTO folder
+  program only when the files are complete. The previous version stays as a
+  fallback; a boot menu lets the user pick it.
+
+### Packages
+
 - The repository publishes an index: name, version, release, arch, size,
   checksum and dependencies of every package. The updater compares it with
   `rpm -qa`, works out the order on the host side of the index (so the Atari
@@ -45,9 +62,6 @@ and the features the installer and updater need.
   runs `rpm -U` per package.
 - HTTPS: GitHub Pages requires it. The updater needs TLS (curl with OpenSSL,
   or mbedTLS), or a plain HTTP mirror.
-- **Kernel updates** go to `C:\MINT\<new version>\` next to the old one;
-  `mint.cnf` and the AUTO folder program are switched only after the files are
-  complete, and the previous version stays available as a fallback.
 
 ## Memory
 
