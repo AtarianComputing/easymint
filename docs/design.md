@@ -4,6 +4,15 @@ A first outline. It records the rules found while testing SpareMiNT 2 in
 ARAnyM ([sparemint docs/findings.md](https://github.com/AtarianComputing/sparemint/blob/main/docs/findings.md))
 and the features the installer and updater need.
 
+## Scope
+
+EasyMiNT is for all FreeMiNT users, not only SpareMiNT ones (the name is
+EasyMiNT, not EasySpareMiNT). Everything to do with FreeMiNT itself (kernel,
+XaAES, modules, `mint.cnf`, kernel snapshot updates) works on any FreeMiNT
+installation, including a plain one on a FAT drive with no ext2 partition and
+no rpm. SpareMiNT (ext2 root, rpm, packages) is an optional layer the
+installer offers and the updater detects (`/usr/lib/sysimage/rpm` present).
+
 ## Platform
 
 - C, built with the `m68k-atari-mintelf` GCC 13 toolchain and gemlib.
@@ -14,7 +23,7 @@ and the features the installer and updater need.
 - Packages are built for 68020-60 first (and 68000); the installer checks the
   CPU and refuses packages the machine can't run.
 
-## Disk layout
+## Disk layout (with SpareMiNT)
 
 - **C: is always FAT.** TOS boots from it. It holds `\MINT\<version>\` with
   the kernel modules, `mint.cnf`, and `AUTO\MINT*.PRG`.
@@ -53,7 +62,7 @@ are two parts of the same window: check both, then update either or both.
   program only when the files are complete. The previous version stays as a
   fallback; a boot menu lets the user pick it.
 
-### Packages
+### Packages (only with SpareMiNT)
 
 - The repository publishes an index: name, version, release, arch, size,
   checksum and dependencies of every package. The updater compares it with
