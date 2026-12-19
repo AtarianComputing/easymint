@@ -38,11 +38,11 @@ and the features the installer and updater need.
 
 ## Updating
 
-Two separate update paths, as suggested by stormy on atari-forum: the
-**FreeMiNT kernel snapshot** and the **RPM packages** update independently,
-so a package update never touches the boot setup and a kernel update needs no
-package repository. They can be two pages of one GEM program or two small
-programs; to decide.
+One GEM program does both, with two separate update paths (suggested by
+stormy on atari-forum): the **FreeMiNT kernel snapshot** and the **RPM
+packages** update independently, so a package update never touches the boot
+setup and a kernel update needs no package repository. In the program they
+are two parts of the same window: check both, then update either or both.
 
 ### Kernel snapshots
 
