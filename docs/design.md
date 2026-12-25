@@ -1,17 +1,18 @@
 # EasyMiNT 2 design
 
-A first outline. It records the rules found while testing SpareMiNT 2 in
+Status: 25 December 2026, no code yet. This outline records the rules found while testing SpareMiNT 2 in
 ARAnyM ([sparemint docs/findings.md](https://github.com/AtarianComputing/sparemint/blob/main/docs/findings.md))
 and the features the installer and updater need.
 
 ## Scope
 
-EasyMiNT is for all FreeMiNT users, not only SpareMiNT ones (the name is
-EasyMiNT, not EasySpareMiNT). Everything to do with FreeMiNT itself (kernel,
-XaAES, modules, `mint.cnf`, kernel snapshot updates) works on any FreeMiNT
-installation, including a plain one on a FAT drive with no ext2 partition and
-no rpm. SpareMiNT (ext2 root, rpm, packages) is an optional layer the
-installer offers and the updater detects (`/usr/lib/sysimage/rpm` present).
+EasyMiNT is for FreeMiNT users, with SpareMiNT 2 as the Unix part. The first
+version always installs both. FreeMiNT alone, on a FAT drive with no ext2
+partition and no rpm, stays a goal for a later version; the parts that deal with
+FreeMiNT itself (kernel, XaAES, modules, `mint.cnf`) are kept separate from the
+packages, so that it can be added.
+
+No changes to the kernel or the AES are needed or planned.
 
 ## Platform
 
@@ -32,8 +33,38 @@ installer offers and the updater detects (`/usr/lib/sysimage/rpm` present).
   folders on the ext2 drive (`bin sbin etc home mnt opt root tmp usr var`) and
   writes one `sln` per folder into `mint.cnf`. The `filesystem` package then
   owns them.
-- Creating the ext2 filesystem: by `mke2fs` from a small bootstrap set run
-  under MiNT, or by writing a prepared image. To decide.
+- Creating the ext2 filesystem: by `mke2fs`, run under MiNT.
+
+## How a change is made
+
+1. **Look:** computer, processor, FPU, memory, partitions, what is installed.
+2. **Plan:** everything that is going to change, as a list to confirm. Until
+   then nothing has been written.
+3. **Act:** each finished step is noted in a file on C:. After a restart or a power
+   cut the program reads it and goes on where it stopped. For that, `mint.cnf`
+   starts EasyMiNT from C: before the first folder is touched.
+
+The part that does the work knows nothing about windows. On top of it are a GEM
+program and a text version for the console.
+
+## Taking over an old installation
+
+The old rpm 3 packages can't be updated one by one, so the new system is
+installed fresh, on the same partition and without formatting it:
+
+1. Check the partition with `e2fsck`, and the free space.
+2. Write down the inode numbers of the old system folders (`bin`, `etc`, `usr`, `var`...),
+   then move them into `/easymint1`. On the same partition that only renames them.
+3. Unpack the new base in their place.
+4. Bring over users, passwords, host name and DNS. `/home` and `/root` stay where
+   they are, `/usr/local` moves over. Network card, default route, `fstab` and own
+   lines in `rc.local` are shown to the user.
+5. The old system stays in `/easymint1` until the user deletes it. Going back is the
+   same step in reverse.
+
+Tested in ARAnyM on 25 December 2026, with power cuts at eight places. If the
+power fails during a move, `e2fsck` can find a folder without a name and put it
+into `lost+found` as `#NUMBER`. The numbers from step 2 bring it back.
 
 ## Installing packages
 
@@ -53,24 +84,25 @@ packages** update independently, so a package update never touches the boot
 setup and a kernel update needs no package repository. In the program they
 are two parts of the same window: check both, then update either or both.
 
-### Kernel snapshots
+### FreeMiNT
 
-- Source: FreeMiNT's snapshot builds (kernel, XaAES, modules, sys-root).
-- The updater picks the build for the machine's CPU (e.g. `mint060.prg` on a
-  Raven or 68060, `mint030.prg` on a Falcon or TT), downloads it into
-  `C:\MINT\<new version>\`, and switches `mint.cnf` and the AUTO folder
-  program only when the files are complete. The previous version stays as a
-  fallback; a boot menu lets the user pick it.
+- FreeMiNT has had no numbered release since 1.18 (2017); there are builds after each
+  change. EasyMiNT offers one that has been tested, not simply the newest.
+- Two development versions can't be on a disk side by side: all of them look for
+  their files in `\MINT\1-19-CUR`. So the old kernel, that folder and the AUTO folder are
+  saved first. If the new kernel doesn't start, a rescue program puts them back.
+  It is a plain TOS program, because it must work when MiNT doesn't.
 
-### Packages (only with SpareMiNT)
+### Packages
 
 - The repository publishes an index: name, version, release, arch, size,
   checksum and dependencies of every package. The updater compares it with
-  `rpm -qa`, works out the order on the host side of the index (so the Atari
-  needs no dependency solver), downloads with curl or its own HTTP code, and
-  runs `rpm -U` per package.
-- HTTPS: GitHub Pages requires it. The updater needs TLS (curl with OpenSSL,
-  or mbedTLS), or a plain HTTP mirror.
+  `rpm -qa`, downloads what is new and runs `rpm -U` for one package at a time.
+- **HTTP with a signed index** (Ed25519) instead of HTTPS. The index contains a SHA-256
+  checksum for every package, so neither can be changed on the way or on
+  the server without being noticed. OpenSSL would add about 2.5 MB to the program, too
+  much for a Falcon with 14 MB. What it doesn't do is hide what is downloaded.
+- Packages can also be installed from a folder, without a network.
 
 ## Memory
 
@@ -80,7 +112,11 @@ are two parts of the same window: check both, then update either or both.
 
 ## Open questions
 
-- Partitioning: create partitions, or only use existing ones (HDDRIVER, etc.)?
-- Upgrading SpareMiNT 1 (rpm 3) installations: convert the rpm database, or
-  reinstall the packages over the old files?
-- Which AES and desktop choices to offer, and where their packages come from.
+- Protection against an old index offered as new: a date and a counter in the
+  signed file.
+- Install the base from one finished archive (faster) or from the single packages
+  (no extra file to build). Fallback or choice?
+- Partitioning: only use existing partitions (HDDRIVER and others make them), or
+  more?
+- Which AES and desktop to offer, and where they come from.
+- Modem and PPP, N.AES: does anyone still need them?
